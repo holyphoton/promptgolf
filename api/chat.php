@@ -16,8 +16,7 @@ if (!round_exists($round)) {
     json_response(['ok' => false, 'error' => 'Invalid round.'], 422);
 }
 
-$unlocked = db_highest_unlocked_round($playerId);
-if ($round > $unlocked) {
+if (!player_can_access_round($playerId, $round)) {
     json_response(['ok' => false, 'error' => 'Complete previous rounds first.'], 403);
 }
 

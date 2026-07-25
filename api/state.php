@@ -8,13 +8,18 @@ $player = require_player();
 $playerId = (int) $player['id'];
 
 $round = (int) ($_GET['round'] ?? 0);
-if (!round_exists($round)) {
-    $round = db_highest_unlocked_round($playerId);
+$unlocked = db_highest_unlocked_round($playerId);
+foreach ($_SESSION['admin_unlocked_rounds'] ?? [] as $adminRound => $ok) {
+    if ($ok) {
+        $unlocked = max($unlocked, (int) $adminRound);
+    }
 }
 
-$unlocked = db_highest_unlocked_round($playerId);
-if ($round > $unlocked) {
-    $round = $unlocked;
+if (!round_exists($round) || !player_can_access_round($playerId, $round)) {
+    $round = db_highest_unlocked_round($playerId);
+    if (!round_exists($round)) {
+        $round = 1;
+    }
 }
 
 $def = round_get($round);

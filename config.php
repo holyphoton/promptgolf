@@ -33,6 +33,9 @@ return [
     'max_message_len'  => 2000,
     'session_lifetime' => 60 * 60 * 12, // 12 hours
 
+    // Hidden admin retry: game.php?round=N&admin_retry=SECRET
+    'admin_secret'     => env('ADMIN_SECRET', ''),
+
     // ── Paths ─────────────────────────────────────────────────────
     'db_path' => __DIR__ . '/data/promptgolf.sqlite',
 ];

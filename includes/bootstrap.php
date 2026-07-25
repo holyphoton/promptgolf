@@ -80,6 +80,39 @@ function calc_score(int $charCount, int $messageCount): int
         + ($messageCount * (int) cfg('score_message_weight', 10));
 }
 
+function admin_secret_ok(?string $provided): bool
+{
+    $secret = (string) cfg('admin_secret', '');
+    if ($secret === '' || $provided === null || $provided === '') {
+        return false;
+    }
+    return hash_equals($secret, $provided);
+}
+
+function admin_grant_round_access(int $round): void
+{
+    if (!isset($_SESSION['admin_unlocked_rounds']) || !is_array($_SESSION['admin_unlocked_rounds'])) {
+        $_SESSION['admin_unlocked_rounds'] = [];
+    }
+    $_SESSION['admin_unlocked_rounds'][$round] = true;
+}
+
+function admin_can_access_round(int $round): bool
+{
+    return !empty($_SESSION['admin_unlocked_rounds'][$round]);
+}
+
+function player_can_access_round(int $playerId, int $round): bool
+{
+    if (!round_exists($round)) {
+        return false;
+    }
+    if (admin_can_access_round($round)) {
+        return true;
+    }
+    return $round <= db_highest_unlocked_round($playerId);
+}
+
 /** Format: 25th Jul '26 18:00 */
 function format_completed_at(?string $sqliteDatetime): ?string
 {

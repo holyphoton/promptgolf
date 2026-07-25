@@ -11,9 +11,26 @@ if (!$player) {
     exit;
 }
 
+$playerId = (int) $player['id'];
 $roundParam = (int) ($_GET['round'] ?? 0);
-$unlocked = db_highest_unlocked_round((int) $player['id']);
-$round = $roundParam > 0 ? min($roundParam, $unlocked) : $unlocked;
+
+// Hidden admin retry: game.php?round=N&admin_retry=ADMIN_SECRET
+// Resets that round for the signed-in player, then redirects to a clean URL.
+if (isset($_GET['admin_retry']) && admin_secret_ok((string) $_GET['admin_retry'])) {
+    $retryRound = $roundParam > 0 ? $roundParam : 1;
+    if (round_exists($retryRound)) {
+        db_reset_round($playerId, $retryRound);
+        admin_grant_round_access($retryRound);
+        header('Location: game.php?round=' . $retryRound);
+        exit;
+    }
+}
+
+$unlocked = db_highest_unlocked_round($playerId);
+$round = $unlocked;
+if ($roundParam > 0 && round_exists($roundParam) && player_can_access_round($playerId, $roundParam)) {
+    $round = $roundParam;
+}
 if (!round_exists($round)) {
     $round = 1;
 }

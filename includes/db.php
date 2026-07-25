@@ -239,6 +239,28 @@ function db_complete_round(int $playerId, int $round): void
     $stmt->execute([':pid' => $playerId, ':rn' => $round]);
 }
 
+/** Wipe chat + score for a round so it can be replayed. */
+function db_reset_round(int $playerId, int $round): void
+{
+    db_ensure_round($playerId, $round);
+
+    $del = db()->prepare(
+        'DELETE FROM messages WHERE player_id = :pid AND round_number = :rn'
+    );
+    $del->execute([':pid' => $playerId, ':rn' => $round]);
+
+    $upd = db()->prepare(
+        'UPDATE round_progress
+         SET char_count = 0,
+             message_count = 0,
+             score = 0,
+             completed = 0,
+             completed_at = NULL
+         WHERE player_id = :pid AND round_number = :rn'
+    );
+    $upd->execute([':pid' => $playerId, ':rn' => $round]);
+}
+
 function db_player_totals(int $playerId): array
 {
     $stmt = db()->prepare(
