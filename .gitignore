@@ -1,0 +1,9 @@
+data/*.sqlite
+data/*.sqlite-*
+data/*.db
+.env
+.env.local
+.DS_Store
+*.log
+.idea/
+.vscode/

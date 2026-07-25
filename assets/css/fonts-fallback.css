@@ -1,0 +1,5 @@
+/* Used when Google Fonts CDN is unreachable */
+:root {
+  --mono: "Courier New", Courier, monospace;
+  --pixel-font: "Courier New", Courier, monospace;
+}

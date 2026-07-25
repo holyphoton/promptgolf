@@ -1,0 +1,16 @@
+# Prompt Golf — portable Apache defaults
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Block direct access to includes and config
+  RewriteRule ^(includes|data)/ - [F,L]
+  RewriteRule ^config\.php$ - [F,L]
+  RewriteRule ^\.env$ - [F,L]
+</IfModule>
+
+# PHP settings friendly to shared hosting
+<IfModule mod_php.c>
+  php_flag display_errors Off
+  php_value upload_max_filesize 2M
+</IfModule>
