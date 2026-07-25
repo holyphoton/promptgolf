@@ -1212,7 +1212,56 @@ textarea {
 .ideas-cta {
   margin: 2rem 0 1rem;
   display: flex;
-  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.github-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.github-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border);
+  background: #141414;
+  color: var(--text);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: var(--radius);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.github-badge:hover {
+  border-color: var(--accent-2);
+  color: var(--accent);
+  background: #1a1a1a;
+}
+
+.github-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.github-url {
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.github-url:hover {
+  color: var(--accent-2);
 }
 
 .ideas-card {

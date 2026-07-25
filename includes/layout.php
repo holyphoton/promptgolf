@@ -2,9 +2,57 @@
 
 declare(strict_types=1);
 
-function layout_head(string $title, string $extraCss = ''): void
+function app_base_url(): string
 {
-    $full = h($title) . ' · Prompt Golf';
+    static $base = null;
+    if (is_string($base)) {
+        return $base;
+    }
+
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((string) ($_SERVER['SERVER_PORT'] ?? '') === '443')
+        || ((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $scheme = $https ? 'https' : 'http';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+
+    $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
+    $dir = rtrim(str_replace('\\', '/', dirname($script)), '/');
+    if ($dir === '/' || $dir === '.' || $dir === '') {
+        $dir = '';
+    }
+
+    $base = $scheme . '://' . $host . $dir;
+    return $base;
+}
+
+function layout_head(string $title, string $extraCss = '', string $description = ''): void
+{
+    $siteName = 'Prompt Golf';
+    $fullTitle = ($title === $siteName || $title === 'Lobby')
+        ? $siteName . ' — Prompt Engineering As A Sport'
+        : $title . ' · ' . $siteName;
+
+    $desc = $description !== ''
+        ? $description
+        : 'Prompt Golf: Prompt Engineering As A Sport. Prompt in least strokes to get the AI to respond with the correct answer. Lowest score wins.';
+
+    $base = app_base_url();
+    $scriptBase = basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'index.php'));
+    $canonical = $scriptBase === 'index.php'
+        ? $base . '/'
+        : $base . '/' . $scriptBase;
+
+    $shareImage = $base . '/assets/img/share.png';
+    $favicon = 'assets/img/favicon.svg';
+    $repoUrl = 'https://github.com/holyphoton/promptgolf';
+
+    $fullTitleEsc = h($fullTitle);
+    $descEsc = h($desc);
+    $canonicalEsc = h($canonical);
+    $shareEsc = h($shareImage);
+    $repoEsc = h($repoUrl);
+    $siteEsc = h($siteName);
+
     echo <<<HTML
 <!DOCTYPE html>
 <html lang="en">
@@ -12,8 +60,43 @@ function layout_head(string $title, string $extraCss = ''): void
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
-  <title>{$full}</title>
-  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <meta name="color-scheme" content="dark">
+  <title>{$fullTitleEsc}</title>
+  <meta name="description" content="{$descEsc}">
+  <meta name="author" content="Jugal Mistry">
+  <meta name="keywords" content="Prompt Golf, prompt engineering, AI game, live event, GPT, Azure OpenAI, leaderboard">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="{$canonicalEsc}">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{$siteEsc}">
+  <meta property="og:title" content="{$fullTitleEsc}">
+  <meta property="og:description" content="{$descEsc}">
+  <meta property="og:url" content="{$canonicalEsc}">
+  <meta property="og:image" content="{$shareEsc}">
+  <meta property="og:image:secure_url" content="{$shareEsc}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1500">
+  <meta property="og:image:height" content="604">
+  <meta property="og:image:alt" content="Prompt Golf — Prompt Engineering As A Sport">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@holy_photon">
+  <meta name="twitter:creator" content="@holy_photon">
+  <meta name="twitter:title" content="{$fullTitleEsc}">
+  <meta name="twitter:description" content="{$descEsc}">
+  <meta name="twitter:image" content="{$shareEsc}">
+  <meta name="twitter:image:alt" content="Prompt Golf — Prompt Engineering As A Sport">
+
+  <meta name="application-name" content="{$siteEsc}">
+  <link rel="image_src" href="{$shareEsc}">
+  <link rel="icon" href="{$favicon}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{$shareEsc}">
+  <link rel="alternate" type="text/plain" title="GitHub Repository" href="{$repoEsc}">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet"
@@ -61,9 +144,9 @@ function layout_foot(string $extraJs = ''): void
 {
     echo <<<HTML
   <footer class="site-foot">
-    <span>MADE BY <a href="https://jugalmistry.com" target="_blank">JUGAL MISTRY</a></span>
+    <span>MADE BY <a href="https://jugalmistry.com" target="_blank" rel="noopener">JUGAL MISTRY</a></span>
     <span class="sep">/</span>
-    <span>CONNECT ON <a href="https://www.x.com/holy_photon" target="_blank">X</a></span>
+    <span>CONNECT ON <a href="https://www.x.com/holy_photon" target="_blank" rel="noopener">X</a></span>
   </footer>
   {$extraJs}
 </body>
