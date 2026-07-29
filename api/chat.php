@@ -37,6 +37,23 @@ if (!$check['ok']) {
     ], 422);
 }
 
+$quota = db_consume_ai_quota(
+    $playerId,
+    (int) cfg('ai_requests_per_day', 100),
+    (int) cfg('ai_min_request_interval_seconds', 2)
+);
+if (!$quota['allowed']) {
+    header('Retry-After: ' . $quota['retry_after']);
+    json_response([
+        'ok'    => false,
+        'code'  => $quota['reason'],
+        'error' => $quota['reason'] === 'quota_exceeded'
+            ? 'Daily AI quota reached. Try again after the UTC reset.'
+            : 'Please wait a moment before sending another prompt.',
+        'quota' => $quota,
+    ], 429);
+}
+
 $charCount = pg_strlen($text);
 db_add_message($playerId, $round, 'user', $text, $charCount, true);
 
@@ -53,6 +70,7 @@ if (!$ai['ok']) {
         'ok'    => false,
         'error' => $ai['error'] ?? 'AI request failed.',
         'score' => score_payload($playerId, $round),
+        'quota' => $quota,
     ], 502);
 }
 
@@ -88,6 +106,7 @@ json_response([
     ],
     'next_round'=> $passed && $round < (int) cfg('total_rounds', 5) ? $round + 1 : null,
     'finished'  => $passed && $totals['rounds_completed'] >= (int) cfg('total_rounds', 5),
+    'quota'     => $quota,
 ]);
 
 function score_payload(int $playerId, int $round): array

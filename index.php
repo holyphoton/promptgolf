@@ -6,10 +6,13 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/layout.php';
 
 $player = current_player();
+$captchaHead = !$player && recaptcha_enabled()
+    ? '<script src="https://www.google.com/recaptcha/api.js" async defer></script>'
+    : '';
 
 layout_head(
     'Lobby',
-    '',
+    $captchaHead,
     'Prompt Golf — Prompt Engineering As A Sport. Prompt in least strokes to get the AI to respond with the correct answer. Lowest score wins.'
 );
 layout_nav('lobby');
@@ -35,35 +38,69 @@ layout_nav('lobby');
   <section class="panel signup-panel animate__animated animate__fadeInUp">
     <div class="panel-head">
       <span class="panel-lights" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span>./signup</span>
+      <span>./account</span>
     </div>
     <?php if ($player): ?>
       <div class="signed-in-box">
-        <p class="signed-in-label">Signed up as</p>
+        <p class="signed-in-label">Signed in as</p>
         <p class="signed-in-name"><?= h((string) $player['name']) ?></p>
         <a class="btn btn-primary" href="game.php">
           <span class="btn-label">CONTINUE →</span>
         </a>
       </div>
     <?php else: ?>
-      <form id="signup-form" class="signup-form" novalidate>
-        <label>
+      <div class="auth-tabs" role="tablist" aria-label="Account access">
+        <button type="button" class="auth-tab is-active" id="auth-signup-tab"
+                data-auth-mode="signup" role="tab" aria-selected="true">
+          New player
+        </button>
+        <button type="button" class="auth-tab" id="auth-login-tab"
+                data-auth-mode="login" role="tab" aria-selected="false">
+          Sign in
+        </button>
+      </div>
+      <form id="signup-form" class="signup-form" novalidate
+            data-captcha-ready="<?= recaptcha_configuration_valid() ? '1' : '0' ?>">
+        <input type="hidden" name="mode" id="auth-mode" value="signup">
+        <label id="auth-name-field">
           <span>Name</span>
-          <input type="text" name="name" autocomplete="name" maxlength="80" required placeholder="handle">
+          <input type="text" name="name" id="auth-name" autocomplete="name"
+                 maxlength="80" required placeholder="leaderboard name">
         </label>
         <label>
           <span>Email</span>
-          <input type="email" name="email" autocomplete="email" maxlength="160" placeholder="you@domain.dev (optional)">
+          <input type="email" name="email" autocomplete="email"
+                 maxlength="160" required placeholder="you@domain.dev">
         </label>
         <label>
-          <span>Phone</span>
-          <input type="tel" name="phone" autocomplete="tel" maxlength="32" placeholder="+91 … (optional)">
+          <span>Password</span>
+          <input type="password" name="password" id="auth-password"
+                 autocomplete="new-password"
+                 data-min-chars="<?= (int) cfg('password_min_length', 8) ?>"
+                 data-max-chars="<?= (int) cfg('password_max_length', 20) ?>"
+                 required placeholder="<?= (int) cfg('password_min_length', 8) ?>–<?= (int) cfg('password_max_length', 20) ?> characters">
         </label>
-        <p class="fineprint">No marketing, only to keep in touch with Jugal.</p>
+        <p class="fineprint" id="auth-hint">Create an account to save your score securely.</p>
+        <?php if (!recaptcha_configuration_valid()): ?>
+          <p class="form-error" id="captcha-config-warning">
+            New account protection is not configured yet.
+          </p>
+        <?php endif; ?>
+        <?php if (recaptcha_enabled()): ?>
+          <div class="auth-captcha" id="auth-captcha">
+            <div class="g-recaptcha" data-sitekey="<?= h(recaptcha_site_key()) ?>" data-theme="dark"></div>
+          </div>
+        <?php endif; ?>
         <button type="submit" class="btn btn-primary" id="signup-btn">
-          <span class="btn-label">TEE OFF →</span>
+          <span class="btn-label">CREATE PLAYER →</span>
         </button>
-        <p class="form-error" id="signup-error" hidden></p>
+        <a class="forgot-password-link" id="forgot-password-link" href="forgot-password.php" hidden>
+          Forgot password?
+        </a>
+        <?php if (isset($_GET['password_reset'])): ?>
+          <p class="form-ok">Password updated. Sign in with your new password.</p>
+        <?php endif; ?>
+        <p class="form-error" id="signup-error" role="alert" hidden></p>
       </form>
     <?php endif; ?>
   </section>
@@ -97,6 +134,12 @@ layout_nav('lobby');
       </a>
     </div>
   </section>
+
+  <nav class="legal-links" aria-label="Legal">
+    <a href="privacy.php">Privacy Policy</a>
+    <span aria-hidden="true">·</span>
+    <a href="terms.php">Terms of Use</a>
+  </nav>
 </main>
 
 <div class="modal" id="ideas-modal" hidden>
@@ -115,7 +158,7 @@ layout_nav('lobby');
       <div class="ideas-pane is-active" id="ideas-pane-submit" role="tabpanel">
         <div class="ideas-signin-prompt" id="ideas-signin-prompt" <?= $player ? 'hidden' : '' ?>>
           <p>Sign-in first</p>
-          <button type="button" class="btn btn-primary" data-close-ideas data-scroll-signup>Go to signup</button>
+          <button type="button" class="btn btn-primary" data-close-ideas data-scroll-signup>Go to account</button>
         </div>
         <form id="ideas-form" class="ideas-form" novalidate <?= $player ? '' : 'hidden' ?>>
           <p class="ideas-from">From: <strong id="ideas-player-name"><?= $player ? h((string) $player['name']) : '' ?></strong></p>

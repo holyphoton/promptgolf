@@ -20,7 +20,15 @@
     totalRounds: 5,
     unlocked: 1,
     progress: [],
+    shareUrl: app.dataset.shareUrl || new URL('./', window.location.href).href,
+    quota: {
+      limit: 0,
+      used: 0,
+      remaining: 0,
+      reset_at: 0,
+    },
   };
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
   const els = {
     roundBadge: document.getElementById('round-badge'),
@@ -40,7 +48,10 @@
     scoreRoundMeta: document.getElementById('score-round-meta'),
     scoreTotal: document.getElementById('score-total'),
     scoreTotalMeta: document.getElementById('score-total-meta'),
+    scoreShareBtn: document.getElementById('score-share-btn'),
+    quotaMeta: document.getElementById('quota-meta'),
     roundPills: document.getElementById('round-pills'),
+    restartBtn: document.getElementById('restart-btn'),
     aiStatus: document.getElementById('ai-status'),
     winModal: document.getElementById('win-modal'),
     winTitle: document.getElementById('win-title'),
@@ -49,7 +60,18 @@
     winHole: document.getElementById('win-hole'),
     winTotal: document.getElementById('win-total'),
     winNext: document.getElementById('win-next'),
+    winShare: document.getElementById('win-share'),
     winClose: document.getElementById('win-close'),
+    shareModal: document.getElementById('share-modal'),
+    shareChars: document.getElementById('share-chars'),
+    shareMessages: document.getElementById('share-messages'),
+    shareScore: document.getElementById('share-score'),
+    sharePost: document.getElementById('share-post'),
+    shareNative: document.getElementById('share-native'),
+    shareWhatsApp: document.getElementById('share-whatsapp'),
+    shareX: document.getElementById('share-x'),
+    shareCopy: document.getElementById('share-copy'),
+    shareStatus: document.getElementById('share-status'),
   };
 
   // ── Client-side input checkers (mirror PHP; server re-checks) ───
@@ -139,6 +161,34 @@
     els.pendingScore.textContent = previewPendingChars
       ? `pending +${delta}`
       : `committed ${state.score.round_score}`;
+    els.scoreShareBtn.hidden = !courseIsComplete();
+  }
+
+  function courseIsComplete() {
+    return state.round === state.totalRounds
+      && state.score.rounds_completed >= state.totalRounds;
+  }
+
+  function renderQuota() {
+    if (!els.quotaMeta) return;
+    if (state.quota.limit <= 0) {
+      els.quotaMeta.textContent = 'AI quota: unlimited';
+      return;
+    }
+    if (state.quota.reset_at && Date.now() / 1000 >= state.quota.reset_at) {
+      state.quota.used = 0;
+      state.quota.remaining = state.quota.limit;
+    }
+    els.quotaMeta.textContent = `AI quota: ${state.quota.remaining} / ${state.quota.limit} prompts left today (UTC)`;
+    if (quotaIsExhausted()) {
+      els.sendBtn.disabled = true;
+    }
+  }
+
+  function quotaIsExhausted() {
+    return state.quota.limit > 0
+      && state.quota.remaining <= 0
+      && (!state.quota.reset_at || Date.now() / 1000 < state.quota.reset_at);
   }
 
   function setValidator(result) {
@@ -156,7 +206,9 @@
       els.validatorCheck.textContent = '✓';
       els.validatorText.textContent = 'Allowed';
       els.validatorTip.textContent = result.message || 'Looks good — hit send.';
-      els.sendBtn.disabled = state.completed || state.sending;
+      els.sendBtn.disabled = state.completed
+        || state.sending
+        || quotaIsExhausted();
     } else {
       els.validator.classList.add('is-bad');
       els.validatorCheck.textContent = '✗';
@@ -227,6 +279,59 @@
     els.winModal.hidden = true;
   }
 
+  function shareText() {
+    return `I completed Prompt Golf in ${state.score.total_messages} messages and `
+      + `${state.score.total_chars} characters for a total score of ${state.score.total_score}. `
+      + 'Beat my score on Prompt Golf! ⛳';
+  }
+
+  function sharePost() {
+    return `${shareText()}\n${state.shareUrl}`;
+  }
+
+  function populateShare() {
+    const text = shareText();
+    const post = sharePost();
+    els.shareChars.textContent = String(state.score.total_chars);
+    els.shareMessages.textContent = String(state.score.total_messages);
+    els.shareScore.textContent = String(state.score.total_score);
+    els.sharePost.value = post;
+    els.shareWhatsApp.href = `https://wa.me/?text=${encodeURIComponent(post)}`;
+    els.shareX.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(state.shareUrl)}`;
+    els.shareStatus.textContent = '';
+  }
+
+  function openShare() {
+    if (!courseIsComplete()) return;
+    hideWin();
+    populateShare();
+    els.shareModal.hidden = false;
+    els.shareNative.focus();
+  }
+
+  function hideShare() {
+    els.shareModal.hidden = true;
+    els.shareStatus.textContent = '';
+  }
+
+  async function copySharePost() {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(sharePost());
+      } else {
+        els.sharePost.focus();
+        els.sharePost.select();
+        document.execCommand('copy');
+        window.getSelection()?.removeAllRanges();
+      }
+      els.shareStatus.textContent = 'Post copied to clipboard.';
+    } catch (_) {
+      els.shareStatus.textContent = 'Could not copy automatically. Select the post and copy it.';
+      els.sharePost.focus();
+      els.sharePost.select();
+    }
+  }
+
   function showTyping() {
     const el = document.createElement('div');
     el.className = 'typing';
@@ -265,6 +370,7 @@
     state.totalRounds = json.total_rounds;
     state.unlocked = json.unlocked;
     state.progress = json.progress || [];
+    state.quota = { ...state.quota, ...(json.quota || {}) };
 
     els.roundBadge.textContent = `ROUND ${json.round.number} / ${json.total_rounds}`;
     els.roundTitle.textContent = json.round.title;
@@ -281,6 +387,7 @@
 
     renderPills();
     renderScores(0);
+    renderQuota();
     setValidator({ ok: false, message: '', idle: true });
 
     els.input.disabled = state.completed;
@@ -310,6 +417,7 @@
     els.winHole.textContent = `${hole} (${chars}×${charW} + ${msgs}×${msgW})`;
     els.winTotal.textContent = String(total);
     els.winNext.textContent = json.finished ? 'View Leaderboard →' : 'Next Round →';
+    els.winShare.hidden = !json.finished;
     els.winNext.onclick = () => {
       window.location.href = json.finished
         ? 'leaderboard.php'
@@ -346,7 +454,10 @@
       try {
         const res = await fetch('api/validate-input.php', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken,
+          },
           body: JSON.stringify({ round: state.round, text }),
         });
         const json = await res.json();
@@ -372,6 +483,10 @@
 
   async function send() {
     if (state.sending || state.completed) return;
+    if (quotaIsExhausted()) {
+      els.aiStatus.textContent = 'daily quota reached';
+      return;
+    }
     const text = els.input.value;
     const result = validateInput(text);
     if (!result.ok) {
@@ -382,7 +497,7 @@
     state.sending = true;
     els.sendBtn.disabled = true;
     els.aiStatus.textContent = 'thinking…';
-    appendMessage({ role: 'user', content: text.trim() });
+    const pendingUserMessage = appendMessage({ role: 'user', content: text.trim() });
     els.input.value = '';
     renderScores(0);
     showTyping();
@@ -390,13 +505,24 @@
     try {
       const res = await fetch('api/chat.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
         body: JSON.stringify({ round: state.round, text: text.trim() }),
       });
       const json = await res.json();
       hideTyping();
+      if (json.quota) {
+        state.quota = { ...state.quota, ...json.quota };
+        renderQuota();
+      }
 
       if (!json.ok) {
+        if (json.code === 'quota_exceeded' || json.code === 'rate_limited') {
+          pendingUserMessage.remove();
+          els.input.value = text;
+        }
         els.aiStatus.textContent = 'error';
         appendMessage({
           role: 'assistant',
@@ -458,15 +584,73 @@
     }
   });
   els.sendBtn.addEventListener('click', send);
+  els.scoreShareBtn.addEventListener('click', openShare);
+  els.winShare.addEventListener('click', openShare);
+  els.shareCopy.addEventListener('click', copySharePost);
+  els.shareNative.addEventListener('click', async () => {
+    if (!navigator.share) {
+      await copySharePost();
+      return;
+    }
+    try {
+      await navigator.share({
+        title: 'Prompt Golf score',
+        text: shareText(),
+        url: state.shareUrl,
+      });
+      els.shareStatus.textContent = 'Score shared.';
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        els.shareStatus.textContent = 'Sharing failed. Copy the post instead.';
+      }
+    }
+  });
+
+  els.restartBtn.addEventListener('click', async () => {
+    if (state.sending) return;
+    const confirmed = window.confirm(
+      'This will erase your current score and start-over from Round 1'
+    );
+    if (!confirmed) return;
+
+    els.restartBtn.disabled = true;
+    els.restartBtn.textContent = 'Restarting…';
+    try {
+      const res = await fetch('api/restart.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify({ confirm: 'restart' }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Could not restart the game.');
+      window.location.href = json.redirect || 'game.php?round=1';
+    } catch (err) {
+      window.alert(err.message || 'Could not restart the game.');
+      els.restartBtn.disabled = false;
+      els.restartBtn.textContent = 'Re-attempt';
+    }
+  });
 
   els.winModal.addEventListener('click', (e) => {
     if (e.target && e.target.hasAttribute('data-close-modal')) {
       hideWin();
     }
   });
+  els.shareModal.addEventListener('click', (e) => {
+    if (e.target && e.target.hasAttribute('data-close-share')) {
+      hideShare();
+    }
+  });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !els.winModal.hidden) {
-      hideWin();
+    if (e.key === 'Escape') {
+      if (!els.shareModal.hidden) {
+        hideShare();
+      } else if (!els.winModal.hidden) {
+        hideWin();
+      }
     }
   });
 

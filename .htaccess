@@ -1,6 +1,22 @@
 # Prompt Golf — portable Apache defaults
 Options -Indexes
 
+# Never publish dotfiles or repository metadata (keep ACME challenges working).
+<IfModule mod_alias.c>
+  RedirectMatch 404 "(^|/)\.(?!well-known(?:/|$))"
+</IfModule>
+
+# Protect secrets even when mod_rewrite is unavailable.
+<FilesMatch "^(\.env(?:\..*)?|config\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   # Block direct access to includes and config

@@ -180,6 +180,27 @@ strong { color: var(--accent); font-weight: 600; }
   animation: blink 1.2s step-end infinite;
 }
 
+.logout-form {
+  margin-left: 0.55rem;
+}
+
+.logout-btn {
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 0.2rem 0;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.logout-btn:hover {
+  color: var(--danger);
+  border-bottom-color: var(--danger);
+}
+
 /* Shell */
 
 .shell {
@@ -335,6 +356,32 @@ strong { color: var(--accent); font-weight: 600; }
 
 .signup-panel { max-width: 480px; }
 
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+}
+
+.auth-tab {
+  border: 0;
+  border-right: 1px solid var(--border);
+  padding: 0.75rem;
+  background: var(--bg-elev);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.auth-tab:last-child { border-right: 0; }
+
+.auth-tab:hover,
+.auth-tab.is-active {
+  background: #1b2118;
+  color: var(--accent);
+}
+
 .signup-form {
   display: grid;
   gap: 0.9rem;
@@ -381,6 +428,43 @@ strong { color: var(--accent); font-weight: 600; }
 }
 
 .fineprint { margin: 0; }
+
+.auth-captcha {
+  min-height: 78px;
+  overflow-x: auto;
+}
+
+.forgot-password-link,
+.auth-back-link {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.forgot-password-link:hover,
+.auth-back-link:hover {
+  color: var(--accent);
+}
+
+.auth-page {
+  display: grid;
+  place-items: start center;
+  padding-top: 4vh;
+}
+
+.auth-page-title {
+  margin: 0 0 0.65rem;
+  color: var(--accent);
+  font-family: var(--pixel-font);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.auth-page-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
 
 input, textarea, button {
   font: inherit;
@@ -549,12 +633,24 @@ textarea {
   font-size: 11px;
 }
 
+.score-share-btn {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.7rem;
+}
+
 .score-formula {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: 0.02em;
   color: var(--accent);
+}
+
+.quota-meta {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .round-nav {
@@ -604,6 +700,18 @@ textarea {
 .round-pill.is-locked {
   opacity: 0.35;
   pointer-events: none;
+}
+
+.restart-btn {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border-color: #50303a;
+  color: var(--danger);
+}
+
+.restart-btn:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: rgba(255, 83, 112, 0.08);
 }
 
 /* Briefing + Chat */
@@ -999,6 +1107,47 @@ textarea {
   flex-wrap: wrap;
 }
 
+.share-card {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.share-post-label {
+  display: block;
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.share-post {
+  min-height: 112px;
+  margin-bottom: 0.8rem;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.share-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.share-actions .btn {
+  padding: 0.6rem 0.8rem;
+}
+
+.share-status {
+  min-height: 1.2rem;
+  margin: 0.75rem 0 0 !important;
+  color: var(--accent) !important;
+  font-size: 11px;
+}
+
 .pixel-burst {
   position: absolute;
   inset: -20% -20% auto;
@@ -1361,6 +1510,52 @@ textarea {
   font-size: 12px;
 }
 
+.legal-links {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 2rem 0 0;
+  color: var(--faint);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.legal-links a { color: var(--muted); }
+.legal-links a:hover { color: var(--accent); }
+
+.policy-page {
+  width: min(860px, calc(100% - 2rem));
+}
+
+.policy-content {
+  padding: 1.5rem;
+}
+
+.policy-content h1 {
+  margin-bottom: 1.6rem;
+}
+
+.policy-content h2 {
+  margin: 1.5rem 0 0.5rem;
+  color: var(--accent-2);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.policy-content p {
+  max-width: 76ch;
+  margin: 0 0 0.8rem;
+  color: var(--muted);
+}
+
+.policy-content .eyebrow { color: var(--accent); }
+
+.policy-back {
+  margin-top: 1rem;
+}
+
 .ideas-list {
   display: grid;
   gap: 0.55rem;
@@ -1513,7 +1708,9 @@ textarea {
   }
 
   .score-formula,
-  .round-nav {
+  .quota-meta,
+  .round-nav,
+  .restart-btn {
     grid-column: 1 / -1;
   }
 

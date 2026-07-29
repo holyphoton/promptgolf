@@ -19,6 +19,7 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
 }
 
 if ($method === 'POST') {
+    require_post();
     $player = require_player();
     $body = read_json_body();
     $action = (string) ($body['action'] ?? $action);

@@ -6,6 +6,7 @@
 
   const signedIn = app.dataset.signedIn === '1';
   const playerName = app.dataset.playerName || '';
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
   const signinPrompt = document.getElementById('ideas-signin-prompt');
   const playerNameEl = document.getElementById('ideas-player-name');
@@ -147,7 +148,10 @@
     try {
       const res = await fetch('api/ideas.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
         body: JSON.stringify({ action: 'upvote', idea_id: Number(upBtn.dataset.id) }),
       });
       const json = await res.json();
@@ -177,7 +181,10 @@
     try {
       const res = await fetch('api/ideas.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
         body: JSON.stringify({ action: 'submit', subject, body }),
       });
       const json = await res.json();

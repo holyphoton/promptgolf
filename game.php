@@ -14,18 +14,6 @@ if (!$player) {
 $playerId = (int) $player['id'];
 $roundParam = (int) ($_GET['round'] ?? 0);
 
-// Hidden admin retry: game.php?round=N&admin_retry=ADMIN_SECRET
-// Resets that round for the signed-in player, then redirects to a clean URL.
-if (isset($_GET['admin_retry']) && admin_secret_ok((string) $_GET['admin_retry'])) {
-    $retryRound = $roundParam > 0 ? $roundParam : 1;
-    if (round_exists($retryRound)) {
-        db_reset_round($playerId, $retryRound);
-        admin_grant_round_access($retryRound);
-        header('Location: game.php?round=' . $retryRound);
-        exit;
-    }
-}
-
 $unlocked = db_highest_unlocked_round($playerId);
 $round = $unlocked;
 if ($roundParam > 0 && round_exists($roundParam) && player_can_access_round($playerId, $roundParam)) {
@@ -41,7 +29,8 @@ layout_nav('game');
 <main class="shell game" id="game-app"
       data-round="<?= (int) $round ?>"
       data-char-weight="<?= (int) cfg('score_char_weight', 1) ?>"
-      data-msg-weight="<?= (int) cfg('score_message_weight', 10) ?>">
+      data-msg-weight="<?= (int) cfg('score_message_weight', 10) ?>"
+      data-share-url="<?= h(app_base_url() . '/') ?>">
 
   <aside class="scoreboard animate__animated animate__fadeInLeft">
     <div class="score-block">
@@ -53,14 +42,21 @@ layout_nav('game');
       <span class="score-label">TOTAL SCORE</span>
       <span class="score-value" id="score-total">0</span>
       <span class="score-meta" id="score-total-meta">0 / 5 rounds</span>
+      <button type="button" class="btn btn-primary score-share-btn" id="score-share-btn" hidden>
+        Share score
+      </button>
     </div>
     <div class="score-formula">
       score = chars×<?= (int) cfg('score_char_weight', 1) ?> + msgs×<?= (int) cfg('score_message_weight', 10) ?>
     </div>
+    <div class="quota-meta" id="quota-meta">AI quota: loading…</div>
     <div class="round-nav">
       <span class="round-nav-label">Go to Round:</span>
       <div class="round-pills" id="round-pills" aria-label="Round progress"></div>
     </div>
+    <button type="button" class="btn btn-ghost restart-btn" id="restart-btn">
+      Re-attempt
+    </button>
   </aside>
 
   <section class="game-main">
@@ -131,8 +127,35 @@ layout_nav('game');
     <p class="win-published" id="win-published"><span class="win-check" aria-hidden="true">✓</span> Score published</p>
     <div class="modal-actions">
       <a class="btn btn-ghost" href="leaderboard.php">Leaderboard</a>
+      <button type="button" class="btn btn-ghost" id="win-share" hidden>Share Score</button>
       <button type="button" class="btn btn-primary" id="win-next">Next Round →</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="share-modal" hidden>
+  <div class="modal-backdrop" data-close-share></div>
+  <div class="modal-card share-card animate__animated animate__zoomIn"
+       role="dialog" aria-modal="true" aria-labelledby="share-title"
+       aria-describedby="share-subtitle">
+    <button type="button" class="modal-close" aria-label="Close share dialog" data-close-share>&times;</button>
+    <p class="eyebrow">COURSE COMPLETE</p>
+    <h2 id="share-title">SHARE YOUR SCORE</h2>
+    <p id="share-subtitle">Challenge your friends to beat your Prompt Golf run.</p>
+    <dl class="win-stats share-stats">
+      <div><dt>Total Chars</dt><dd id="share-chars">0</dd></div>
+      <div><dt>Total Messages</dt><dd id="share-messages">0</dd></div>
+      <div><dt>Total Score</dt><dd id="share-score">0</dd></div>
+    </dl>
+    <label class="share-post-label" for="share-post">Copy post:</label>
+    <textarea id="share-post" class="share-post" rows="5" readonly></textarea>
+    <div class="share-actions">
+      <button type="button" class="btn btn-primary" id="share-native">Share</button>
+      <a class="btn btn-ghost" id="share-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="btn btn-ghost" id="share-x" target="_blank" rel="noopener noreferrer">X</a>
+      <button type="button" class="btn btn-ghost" id="share-copy">Copy</button>
+    </div>
+    <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
   </div>
 </div>
 <?php

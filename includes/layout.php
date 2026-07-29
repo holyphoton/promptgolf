@@ -9,11 +9,25 @@ function app_base_url(): string
         return $base;
     }
 
+    $configured = rtrim((string) cfg('app_url', ''), '/');
+    if ($configured !== '') {
+        $base = $configured;
+        return $base;
+    }
+
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || ((string) ($_SERVER['SERVER_PORT'] ?? '') === '443')
         || ((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
     $scheme = $https ? 'https' : 'http';
-    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    $host = (string) ($_SERVER['SERVER_NAME'] ?? 'localhost');
+    if (!preg_match('/^[A-Za-z0-9.\-]+$/', $host)) {
+        $host = 'localhost';
+    }
+    $port = (int) ($_SERVER['SERVER_PORT'] ?? 0);
+    $defaultPort = ($https && $port === 443) || (!$https && $port === 80);
+    if ($port > 0 && !$defaultPort) {
+        $host .= ':' . $port;
+    }
 
     $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
     $dir = rtrim(str_replace('\\', '/', dirname($script)), '/');
@@ -25,7 +39,7 @@ function app_base_url(): string
     return $base;
 }
 
-function layout_head(string $title, string $extraCss = '', string $description = ''): void
+function layout_head(string $title, string $extraHead = '', string $description = ''): void
 {
     $siteName = 'Prompt Golf';
     $fullTitle = ($title === $siteName || $title === 'Lobby')
@@ -52,6 +66,13 @@ function layout_head(string $title, string $extraCss = '', string $description =
     $shareEsc = h($shareImage);
     $repoEsc = h($repoUrl);
     $siteEsc = h($siteName);
+    $csrfEsc = h(csrf_token());
+    $gaId = trim((string) cfg('ga_measurement_id', ''));
+    $analyticsHead = '';
+    if (preg_match('/^G-[A-Z0-9]+$/i', $gaId)) {
+        $analyticsHead = '<meta name="ga-measurement-id" content="' . h($gaId) . '">'
+            . '<script src="assets/js/analytics.js" defer></script>';
+    }
 
     echo <<<HTML
 <!DOCTYPE html>
@@ -61,6 +82,8 @@ function layout_head(string $title, string $extraCss = '', string $description =
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <meta name="color-scheme" content="dark">
+  <meta name="csrf-token" content="{$csrfEsc}">
+  {$analyticsHead}
   <title>{$fullTitleEsc}</title>
   <meta name="description" content="{$descEsc}">
   <meta name="author" content="Jugal Mistry">
@@ -99,12 +122,10 @@ function layout_head(string $title, string $extraCss = '', string $description =
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet"
-        onerror="this.onerror=null;this.href='assets/css/fonts-fallback.css';document.documentElement.classList.add('fonts-fallback')">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"
-        onerror="this.onerror=null;this.href='lib/animate.min.css'">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="lib/animate.min.css">
   <link rel="stylesheet" href="assets/css/style.css">
-  {$extraCss}
+  {$extraHead}
 </head>
 <body>
   <div class="scanlines" aria-hidden="true"></div>
@@ -136,6 +157,10 @@ function layout_nav(string $active = ''): void
     echo '</nav>';
     if ($player) {
         echo '<div class="player-chip" title="Signed in"><span class="dot"></span>' . $name . '</div>';
+        echo '<form class="logout-form" action="logout.php" method="post">';
+        echo '<input type="hidden" name="csrf_token" value="' . h(csrf_token()) . '">';
+        echo '<button type="submit" class="logout-btn">Log out</button>';
+        echo '</form>';
     }
     echo '</header>';
 }

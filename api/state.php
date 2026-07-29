@@ -9,11 +9,6 @@ $playerId = (int) $player['id'];
 
 $round = (int) ($_GET['round'] ?? 0);
 $unlocked = db_highest_unlocked_round($playerId);
-foreach ($_SESSION['admin_unlocked_rounds'] ?? [] as $adminRound => $ok) {
-    if ($ok) {
-        $unlocked = max($unlocked, (int) $adminRound);
-    }
-}
 
 if (!round_exists($round) || !player_can_access_round($playerId, $round)) {
     $round = db_highest_unlocked_round($playerId);
@@ -45,13 +40,16 @@ if (!empty($def['preset_messages'])) {
 $messages = db_get_messages($playerId, $round);
 $totals = db_player_totals($playerId);
 $allProgress = db_get_all_progress($playerId);
+$quota = db_ai_quota_status(
+    $playerId,
+    (int) cfg('ai_requests_per_day', 100)
+);
 
 json_response([
     'ok'     => true,
     'player' => [
-        'id'    => $playerId,
-        'name'  => $player['name'],
-        'email' => $player['email'],
+        'id'   => $playerId,
+        'name' => $player['name'],
     ],
     'round'  => [
         'number'      => $round,
@@ -91,4 +89,5 @@ json_response([
     }, $allProgress),
     'unlocked'     => $unlocked,
     'total_rounds' => (int) cfg('total_rounds', 5),
+    'quota'        => $quota,
 ]);
