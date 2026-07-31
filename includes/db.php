@@ -162,6 +162,15 @@ CREATE TABLE IF NOT EXISTS ai_quotas (
     last_request_at INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS course_notifications (
+    player_id INTEGER NOT NULL,
+    course_number INTEGER NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    requested_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (player_id, course_number),
+    FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+);
 SQL);
 }
 
@@ -450,6 +459,36 @@ function db_get_player_by_email(string $email): ?array
     $stmt->execute([':email' => $email]);
     $row = $stmt->fetch();
     return $row ?: null;
+}
+
+function db_course_notification_enabled(int $playerId, int $courseNumber): bool
+{
+    $stmt = db()->prepare(
+        'SELECT enabled
+         FROM course_notifications
+         WHERE player_id = :player_id AND course_number = :course_number'
+    );
+    $stmt->execute([
+        ':player_id'     => $playerId,
+        ':course_number' => $courseNumber,
+    ]);
+    return (int) $stmt->fetchColumn() === 1;
+}
+
+function db_enable_course_notification(int $playerId, int $courseNumber): void
+{
+    $stmt = db()->prepare(
+        'INSERT INTO course_notifications
+            (player_id, course_number, enabled, requested_at)
+         VALUES (:player_id, :course_number, 1, datetime(\'now\'))
+         ON CONFLICT(player_id, course_number) DO UPDATE SET
+            enabled = 1,
+            requested_at = datetime(\'now\')'
+    );
+    $stmt->execute([
+        ':player_id'     => $playerId,
+        ':course_number' => $courseNumber,
+    ]);
 }
 
 function db_update_player_password(int $playerId, string $passwordHash): void

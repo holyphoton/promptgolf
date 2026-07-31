@@ -48,7 +48,7 @@ if (!$quota['allowed']) {
         'ok'    => false,
         'code'  => $quota['reason'],
         'error' => $quota['reason'] === 'quota_exceeded'
-            ? 'Daily AI quota reached. Try again after the UTC reset.'
+            ? 'Daily prompt limit reached. Try again after the UTC reset.'
             : 'Please wait a moment before sending another prompt.',
         'quota' => $quota,
     ], 429);

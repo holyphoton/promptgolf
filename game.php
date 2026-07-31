@@ -49,7 +49,6 @@ layout_nav('game');
     <div class="score-formula">
       score = chars×<?= (int) cfg('score_char_weight', 1) ?> + msgs×<?= (int) cfg('score_message_weight', 10) ?>
     </div>
-    <div class="quota-meta" id="quota-meta">AI quota: loading…</div>
     <div class="round-nav">
       <span class="round-nav-label">Go to Round:</span>
       <div class="round-pills" id="round-pills" aria-label="Round progress"></div>
@@ -114,21 +113,32 @@ layout_nav('game');
 
 <div class="modal" id="win-modal" hidden>
   <div class="modal-backdrop" data-close-modal></div>
-  <div class="modal-card animate__animated animate__zoomIn" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="pixel-confetti" id="pixel-confetti" aria-hidden="true"></div>
+  <div class="modal-card win-card animate__animated animate__zoomIn" id="win-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
     <button type="button" class="modal-close" id="win-close" aria-label="Close" data-close-modal>&times;</button>
     <div class="pixel-burst" aria-hidden="true"></div>
     <h2 id="win-title">ROUND CLEARED</h2>
     <dl class="win-stats" id="win-stats">
-      <div><dt>Characters</dt><dd id="win-chars">0</dd></div>
-      <div><dt>Messages</dt><dd id="win-msgs">0</dd></div>
-      <div><dt>Score this hole</dt><dd id="win-hole">0</dd></div>
-      <div><dt>Total Score</dt><dd id="win-total">0</dd></div>
+      <div class="win-round-stat"><dt>Characters</dt><dd id="win-chars">0</dd></div>
+      <div class="win-round-stat"><dt>Messages</dt><dd id="win-msgs">0</dd></div>
+      <div class="win-round-stat"><dt>Score this hole</dt><dd id="win-hole">0</dd></div>
+      <div class="win-final-score"><dt id="win-total-label">Total Score</dt><dd id="win-total">0</dd></div>
     </dl>
     <p class="win-published" id="win-published"><span class="win-check" aria-hidden="true">✓</span> Score published</p>
     <div class="modal-actions">
-      <a class="btn btn-ghost" href="leaderboard.php">Leaderboard</a>
-      <button type="button" class="btn btn-ghost" id="win-share" hidden>Share Score</button>
+      <a class="btn btn-ghost" id="win-leaderboard" href="leaderboard.php">Leaderboard</a>
+      <button type="button" class="btn btn-primary" id="win-share" hidden>Challenge friends</button>
       <button type="button" class="btn btn-primary" id="win-next">Next Round →</button>
+    </div>
+    <div class="completion-secondary" id="completion-secondary" hidden>
+      <a class="btn btn-ghost" href="index.php?ideas=open">Submit your own idea</a>
+      <button type="button" class="btn btn-ghost" id="win-restart">Re-attempt</button>
+    </div>
+    <div class="course-notify" id="course-notify" hidden>
+      <button type="button" class="notify-course-btn" id="notify-course-btn">
+        Notify me when Course 2 is available
+      </button>
+      <p class="notify-course-status" id="notify-course-status" role="status" aria-live="polite"></p>
     </div>
   </div>
 </div>

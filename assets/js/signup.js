@@ -17,7 +17,7 @@
   if (!form) return;
 
   function buttonLabel(mode) {
-    return mode === 'login' ? 'SIGN IN →' : 'CREATE PLAYER →';
+    return mode === 'login' ? 'SIGN IN →' : 'START PLAYING →';
   }
 
   function validatePasswordLength() {

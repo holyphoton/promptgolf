@@ -89,5 +89,6 @@ json_response([
     }, $allProgress),
     'unlocked'     => $unlocked,
     'total_rounds' => (int) cfg('total_rounds', 5),
+    'course_2_notification' => db_course_notification_enabled($playerId, 2),
     'quota'        => $quota,
 ]);

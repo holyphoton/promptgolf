@@ -105,6 +105,9 @@
   }
 
   openBtn.addEventListener('click', openModal);
+  if (new URLSearchParams(window.location.search).get('ideas') === 'open') {
+    openModal();
+  }
 
   modal.addEventListener('click', (e) => {
     const closeEl = e.target.closest('[data-close-ideas]');

@@ -434,6 +434,15 @@ strong { color: var(--accent); font-weight: 600; }
   overflow-x: auto;
 }
 
+.auth-captcha .g-recaptcha > div {
+  overflow: hidden;
+}
+
+.auth-captcha iframe {
+  display: block;
+  border: 0 !important;
+}
+
 .forgot-password-link,
 .auth-back-link {
   justify-self: start;
@@ -645,12 +654,6 @@ textarea {
   line-height: 1.45;
   letter-spacing: 0.02em;
   color: var(--accent);
-}
-
-.quota-meta {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.4;
 }
 
 .round-nav {
@@ -1105,6 +1108,124 @@ textarea {
   gap: 0.6rem;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+.win-card {
+  z-index: 2;
+}
+
+.win-card.is-course-complete {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.win-card.is-course-complete .win-round-stat {
+  display: none;
+}
+
+.win-card.is-course-complete .win-final-score {
+  padding: 0.75rem;
+  border: 1px solid var(--border-hot);
+  background: var(--bg-input);
+}
+
+.win-card.is-course-complete .win-final-score dt {
+  color: var(--text);
+  font-family: var(--pixel-font);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.win-card.is-course-complete .win-final-score dd {
+  color: var(--accent);
+  font-family: var(--pixel-font);
+  font-size: 20px;
+}
+
+.completion-secondary {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.65rem;
+}
+
+.completion-secondary[hidden],
+.course-notify[hidden] {
+  display: none !important;
+}
+
+.course-notify {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--border-hot);
+}
+
+.notify-course-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.notify-course-btn:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.notify-course-btn:disabled {
+  color: var(--accent);
+  cursor: default;
+  text-decoration: none;
+}
+
+.notify-course-status {
+  min-height: 1.1rem;
+  margin: 0.45rem 0 0 !important;
+  color: var(--muted) !important;
+  font-size: 11px;
+}
+
+.pixel-confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pixel-confetti i {
+  position: absolute;
+  top: -10vh;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  background: var(--color);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.3);
+  image-rendering: pixelated;
+  animation: pixel-confetti-fall var(--duration) steps(24, end) var(--delay) both;
+}
+
+@keyframes pixel-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -10vh, 0) rotate(0turn);
+  }
+  100% {
+    opacity: 0.8;
+    transform: translate3d(var(--drift), 120vh, 0) rotate(calc(var(--turns) * 1turn));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-confetti i {
+    animation-duration: 0.01ms;
+  }
 }
 
 .share-card {
@@ -1708,7 +1829,6 @@ textarea {
   }
 
   .score-formula,
-  .quota-meta,
   .round-nav,
   .restart-btn {
     grid-column: 1 / -1;

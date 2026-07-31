@@ -20,6 +20,7 @@
     totalRounds: 5,
     unlocked: 1,
     progress: [],
+    course2Notification: false,
     shareUrl: app.dataset.shareUrl || new URL('./', window.location.href).href,
     quota: {
       limit: 0,
@@ -49,19 +50,27 @@
     scoreTotal: document.getElementById('score-total'),
     scoreTotalMeta: document.getElementById('score-total-meta'),
     scoreShareBtn: document.getElementById('score-share-btn'),
-    quotaMeta: document.getElementById('quota-meta'),
     roundPills: document.getElementById('round-pills'),
     restartBtn: document.getElementById('restart-btn'),
     aiStatus: document.getElementById('ai-status'),
     winModal: document.getElementById('win-modal'),
+    winCard: document.getElementById('win-card'),
     winTitle: document.getElementById('win-title'),
     winChars: document.getElementById('win-chars'),
     winMsgs: document.getElementById('win-msgs'),
     winHole: document.getElementById('win-hole'),
     winTotal: document.getElementById('win-total'),
+    winTotalLabel: document.getElementById('win-total-label'),
     winNext: document.getElementById('win-next'),
     winShare: document.getElementById('win-share'),
+    winLeaderboard: document.getElementById('win-leaderboard'),
+    winRestart: document.getElementById('win-restart'),
     winClose: document.getElementById('win-close'),
+    completionSecondary: document.getElementById('completion-secondary'),
+    pixelConfetti: document.getElementById('pixel-confetti'),
+    courseNotify: document.getElementById('course-notify'),
+    notifyCourseBtn: document.getElementById('notify-course-btn'),
+    notifyCourseStatus: document.getElementById('notify-course-status'),
     shareModal: document.getElementById('share-modal'),
     shareChars: document.getElementById('share-chars'),
     shareMessages: document.getElementById('share-messages'),
@@ -169,22 +178,6 @@
       && state.score.rounds_completed >= state.totalRounds;
   }
 
-  function renderQuota() {
-    if (!els.quotaMeta) return;
-    if (state.quota.limit <= 0) {
-      els.quotaMeta.textContent = 'AI quota: unlimited';
-      return;
-    }
-    if (state.quota.reset_at && Date.now() / 1000 >= state.quota.reset_at) {
-      state.quota.used = 0;
-      state.quota.remaining = state.quota.limit;
-    }
-    els.quotaMeta.textContent = `AI quota: ${state.quota.remaining} / ${state.quota.limit} prompts left today (UTC)`;
-    if (quotaIsExhausted()) {
-      els.sendBtn.disabled = true;
-    }
-  }
-
   function quotaIsExhausted() {
     return state.quota.limit > 0
       && state.quota.remaining <= 0
@@ -275,8 +268,30 @@
     if (el) el.remove();
   }
 
+  function clearConfetti() {
+    els.pixelConfetti.replaceChildren();
+  }
+
+  function celebrateCourse() {
+    clearConfetti();
+    const colors = ['#c3e88d', '#82aaff', '#89ddff', '#ffcb6b', '#ff5370', '#f78c6c'];
+    for (let i = 0; i < 72; i++) {
+      const pixel = document.createElement('i');
+      pixel.style.setProperty('--x', `${Math.random() * 100}vw`);
+      pixel.style.setProperty('--drift', `${Math.round((Math.random() - 0.5) * 240)}px`);
+      pixel.style.setProperty('--delay', `${Math.random() * 0.8}s`);
+      pixel.style.setProperty('--duration', `${2.4 + Math.random() * 1.8}s`);
+      pixel.style.setProperty('--color', colors[i % colors.length]);
+      pixel.style.setProperty('--size', `${6 + Math.floor(Math.random() * 3) * 3}px`);
+      pixel.style.setProperty('--turns', String(2 + Math.floor(Math.random() * 5)));
+      els.pixelConfetti.appendChild(pixel);
+    }
+    window.setTimeout(clearConfetti, 5200);
+  }
+
   function hideWin() {
     els.winModal.hidden = true;
+    clearConfetti();
   }
 
   function shareText() {
@@ -370,6 +385,7 @@
     state.totalRounds = json.total_rounds;
     state.unlocked = json.unlocked;
     state.progress = json.progress || [];
+    state.course2Notification = !!json.course_2_notification;
     state.quota = { ...state.quota, ...(json.quota || {}) };
 
     els.roundBadge.textContent = `ROUND ${json.round.number} / ${json.total_rounds}`;
@@ -387,7 +403,6 @@
 
     renderPills();
     renderScores(0);
-    renderQuota();
     setValidator({ ok: false, message: '', idle: true });
 
     els.input.disabled = state.completed;
@@ -400,8 +415,19 @@
     }
   }
 
+  function renderCourseNotification() {
+    els.notifyCourseBtn.disabled = state.course2Notification;
+    els.notifyCourseBtn.textContent = state.course2Notification
+      ? 'Course 2 notification saved ✓'
+      : 'Notify me when Course 2 is available';
+    els.notifyCourseStatus.textContent = state.course2Notification
+      ? 'We’ll email you when Course 2 launches.'
+      : '';
+  }
+
   function showWin(json) {
     const next = json.next_round;
+    const finished = !!json.finished;
     const chars = json.score.round_chars ?? 0;
     const msgs = json.score.round_messages ?? 0;
     const charW = json.score.char_weight ?? state.charWeight;
@@ -409,21 +435,29 @@
     const hole = json.score.round_score ?? 0;
     const total = json.score.total_score ?? 0;
 
-    els.winTitle.textContent = json.finished
-      ? 'COURSE COMPLETE'
+    els.winTitle.textContent = finished
+      ? 'Course 1 Complete'
       : `ROUND ${state.round} CLEARED`;
+    els.winCard.classList.toggle('is-course-complete', finished);
     els.winChars.textContent = String(chars);
     els.winMsgs.textContent = String(msgs);
     els.winHole.textContent = `${hole} (${chars}×${charW} + ${msgs}×${msgW})`;
     els.winTotal.textContent = String(total);
-    els.winNext.textContent = json.finished ? 'View Leaderboard →' : 'Next Round →';
-    els.winShare.hidden = !json.finished;
+    els.winTotalLabel.textContent = finished ? 'Final score' : 'Total Score';
+    els.winLeaderboard.textContent = finished ? 'Go to leaderboard' : 'Leaderboard';
+    els.winLeaderboard.classList.toggle('btn-primary', finished);
+    els.winLeaderboard.classList.toggle('btn-ghost', !finished);
+    els.winNext.hidden = finished;
+    els.winNext.textContent = 'Next Round →';
+    els.winShare.hidden = !finished;
+    els.completionSecondary.hidden = !finished;
+    els.courseNotify.hidden = !finished;
+    renderCourseNotification();
     els.winNext.onclick = () => {
-      window.location.href = json.finished
-        ? 'leaderboard.php'
-        : `game.php?round=${next}`;
+      window.location.href = `game.php?round=${next}`;
     };
     els.winModal.hidden = false;
+    if (finished) celebrateCourse();
   }
 
   function scheduleWin(json, msgEl) {
@@ -484,7 +518,7 @@
   async function send() {
     if (state.sending || state.completed) return;
     if (quotaIsExhausted()) {
-      els.aiStatus.textContent = 'daily quota reached';
+      els.aiStatus.textContent = 'daily limit reached';
       return;
     }
     const text = els.input.value;
@@ -515,7 +549,6 @@
       hideTyping();
       if (json.quota) {
         state.quota = { ...state.quota, ...json.quota };
-        renderQuota();
       }
 
       if (!json.ok) {
@@ -606,15 +639,42 @@
     }
   });
 
-  els.restartBtn.addEventListener('click', async () => {
+  els.notifyCourseBtn.addEventListener('click', async () => {
+    if (state.course2Notification) return;
+
+    els.notifyCourseBtn.disabled = true;
+    els.notifyCourseBtn.textContent = 'Saving…';
+    els.notifyCourseStatus.textContent = '';
+    try {
+      const res = await fetch('api/course-notification.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify({ course: 2 }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Could not save your preference.');
+      state.course2Notification = true;
+      renderCourseNotification();
+    } catch (err) {
+      els.notifyCourseBtn.disabled = false;
+      els.notifyCourseBtn.textContent = 'Notify me when Course 2 is available';
+      els.notifyCourseStatus.textContent = err.message || 'Could not save your preference.';
+    }
+  });
+
+  async function restartCourse(button) {
     if (state.sending) return;
     const confirmed = window.confirm(
       'This will erase your current score and start-over from Round 1'
     );
     if (!confirmed) return;
 
-    els.restartBtn.disabled = true;
-    els.restartBtn.textContent = 'Restarting…';
+    button.disabled = true;
+    const originalLabel = button.textContent;
+    button.textContent = 'Restarting…';
     try {
       const res = await fetch('api/restart.php', {
         method: 'POST',
@@ -629,10 +689,13 @@
       window.location.href = json.redirect || 'game.php?round=1';
     } catch (err) {
       window.alert(err.message || 'Could not restart the game.');
-      els.restartBtn.disabled = false;
-      els.restartBtn.textContent = 'Re-attempt';
+      button.disabled = false;
+      button.textContent = originalLabel;
     }
-  });
+  }
+
+  els.restartBtn.addEventListener('click', () => restartCourse(els.restartBtn));
+  els.winRestart.addEventListener('click', () => restartCourse(els.winRestart));
 
   els.winModal.addEventListener('click', (e) => {
     if (e.target && e.target.hasAttribute('data-close-modal')) {

@@ -80,7 +80,7 @@ layout_nav('lobby');
                  data-max-chars="<?= (int) cfg('password_max_length', 20) ?>"
                  required placeholder="<?= (int) cfg('password_min_length', 8) ?>–<?= (int) cfg('password_max_length', 20) ?> characters">
         </label>
-        <p class="fineprint" id="auth-hint">Create an account to save your score securely.</p>
+        <p class="fineprint" id="auth-hint">Only used to save your score and track your progress. No marketing, ever.</p>
         <?php if (!recaptcha_configuration_valid()): ?>
           <p class="form-error" id="captcha-config-warning">
             New account protection is not configured yet.
@@ -92,7 +92,7 @@ layout_nav('lobby');
           </div>
         <?php endif; ?>
         <button type="submit" class="btn btn-primary" id="signup-btn">
-          <span class="btn-label">CREATE PLAYER →</span>
+          <span class="btn-label">START PLAYING →</span>
         </button>
         <a class="forgot-password-link" id="forgot-password-link" href="forgot-password.php" hidden>
           Forgot password?
